@@ -45,6 +45,8 @@ The lights operate in three modes:
 
 ## Hardware
 
+See [ASSEMBLY](ASSEMBLY.md)
+
 | Component | Purpose |
 |---|---|
 | ESP32 DevKitC | Main microcontroller |
@@ -100,4 +102,8 @@ The prototype has been demonstrated in supervised operation. Before permanent or
 
 ### Disclaimer
 
-This project is provided as-is for educational and hobby purposes. Review the circuit design, component specifications, and relevant safety precautions before building or modifying the hardware.
+This project is provided as-is for educational and hobby purposes. Review the circuit design, component specifications, and relevant safety precautions before building or modifying the hardware
+
+This project is provided without warranties of any kind. The authors and contributors assume no responsibility for damages, injuries, or losses arising from the assembly, modification, or use of this project, to the extent permitted by applicable law.
+
+Users are responsible for verifying component compatibility, electrical safety, and proper installation before operating the hardware.
