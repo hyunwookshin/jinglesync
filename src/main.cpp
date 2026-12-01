@@ -31,8 +31,42 @@ constexpr unsigned long MIN_BEAT_INTERVAL_MS = 60;
 constexpr int FIRST_BIN = 4;
 constexpr int LAST_BIN = 192;
 
-// GPIO27 stays LOW during this experiment
+// Lighting output: active-HIGH AOD4184 module on GPIO27.
 constexpr int MOSFET_PIN = 27;
+constexpr unsigned long LIGHT_PULSE_MS = 110;
+constexpr unsigned long IDLE_ON_MS = 1500;
+constexpr unsigned long IDLE_OFF_MS = 1500;
+constexpr unsigned long IDLE_AFTER_SILENCE_MS = 3000;
+constexpr unsigned long MIN_FLASH_SPACING_MS = 90;
+
+bool lightOn = false;
+unsigned long lightOffAt = 0;
+unsigned long lastFlashAt = 0;
+bool idleMode = false;
+unsigned long idleTransitionAt = 0;
+
+// Called frequently, including when I2S reads fail. millis()-based comparisons
+// avoid blocking the audio-processing loop with delay().
+void serviceLights(unsigned long now) {
+    if (!idleMode && lightOn && (int32_t)(now - lightOffAt) >= 0) {
+        digitalWrite(MOSFET_PIN, LOW);
+        lightOn = false;
+    }
+}
+
+void flashLights(unsigned long now) {
+    // A musical beat immediately overrides a long idle illumination.
+    idleMode = false;
+    if (lastFlashAt != 0 &&
+        now - lastFlashAt < MIN_FLASH_SPACING_MS) {
+        return;
+    }
+    digitalWrite(MOSFET_PIN, HIGH);
+    lightOn = true;
+    lightOffAt = now + LIGHT_PULSE_MS;
+    lastFlashAt = now;
+}
+
 
 // Rhythm estimation
 constexpr int MAX_ONSETS = 128;
@@ -126,6 +160,37 @@ unsigned long onsetTimes[MAX_ONSETS] = {};
 int onsetCount = 0;
 
 unsigned long lastOnsetTime = 0;
+
+// Idle only after sustained absence of detected onsets. When the tracker is
+// searching but music is present, flashes come from individual onsets instead.
+void serviceIdleFlashes(unsigned long now) {
+    bool silent = lastOnsetTime == 0 ||
+        now - lastOnsetTime >= IDLE_AFTER_SILENCE_MS;
+
+    if (!silent) {
+        if (idleMode) {
+            idleMode = false;
+            digitalWrite(MOSFET_PIN, LOW);
+            lightOn = false;
+        }
+        return;
+    }
+
+    if (!idleMode) {
+        idleMode = true;
+        lightOn = true;
+        digitalWrite(MOSFET_PIN, HIGH);
+        idleTransitionAt = now;
+        return;
+    }
+
+    unsigned long duration = lightOn ? IDLE_ON_MS : IDLE_OFF_MS;
+    if (now - idleTransitionAt >= duration) {
+        lightOn = !lightOn;
+        digitalWrite(MOSFET_PIN, lightOn ? HIGH : LOW);
+        idleTransitionAt = now;
+    }
+}
 
 void recordOnset(unsigned long timestamp) {
     int kept = 0;
@@ -800,6 +865,7 @@ void emitSyncBeats(unsigned long now) {
             trackedBpm
         );
 
+        flashLights(now);
         nextSyncBeatMs += periodMs;
 
         while (nextSyncBeatMs <= (float)now) {
@@ -877,7 +943,7 @@ void setup() {
     Serial.println("JingleSync initialized!");
     Serial.println("Acquisition evidence enabled");
     Serial.println("Raw BEAT logging disabled");
-    Serial.println("GPIO27 held LOW (test mode)");
+    Serial.println("GPIO27 active: 1.5s idle ON/OFF / onset / sync beats");
 }
 
 // ============================================================
@@ -885,6 +951,10 @@ void setup() {
 // ============================================================
 
 void loop() {
+    unsigned long now = millis();
+    serviceLights(now);
+    serviceIdleFlashes(now);
+
     size_t bytesRead = 0;
 
     esp_err_t result = i2s_read(
@@ -895,11 +965,14 @@ void loop() {
         portMAX_DELAY
     );
 
-    unsigned long now = millis();
+    now = millis();
+    serviceLights(now);
+    serviceIdleFlashes(now);
 
     if (result != ESP_OK ||
         bytesRead != sizeof(samples)) {
         emitSyncBeats(now);
+        serviceLights(millis());
         return;
     }
 
@@ -1001,6 +1074,9 @@ void loop() {
 
         recordOnset(now);
         lastBeatTime = now;
+        if (!syncLocked) {
+            flashLights(now);
+        }
     }
 
     float deviation =
@@ -1021,4 +1097,5 @@ void loop() {
 
     reportRhythm(now);
     emitSyncBeats(now);
+    serviceLights(millis());
 }
