@@ -19,6 +19,8 @@ Connect the INMP441 I²S microphone to the ESP32 DevKitC using the following pin
 | SD | GPIO33 |
 | L/R | GND |
 
+![First Connect](images/first_connect.jpg)
+
 The microphone operates at 3.3V. Do not connect its VDD pin to 5V.
 
 ## 2. Connect the MOSFET Module
@@ -35,6 +37,8 @@ Connect the control side of the MOSFET module:
 If your module requires a separate control-side power input, connect it according to the module's specifications. Verify that its control input is compatible with the ESP32's 3.3V logic.
 
 The ESP32 and MOSFET switching circuit must share a common ground reference.
+
+![Second Connect](images/second_connect.jpg)
 
 ## 3. Connect the Christmas Lights
 
@@ -57,6 +61,8 @@ JingleSync uses two power sources:
 |---|---|
 | USB 5V | ESP32 DevKitC |
 | 12V DC adapter | Christmas lights |
+
+![Power cords](images/power_cords.jpg)
 
 The microphone receives 3.3V from the ESP32.
 

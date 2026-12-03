@@ -12,7 +12,7 @@ Note: This is a hands-on electronics project requiring physical assembly, wiring
 
 ## Demo
 
-TODO: add video here
+[Youtube Short](https://www.youtube.com/shorts/qX4v8IjyqSM)
 
 ## How It Works
 
