@@ -83,6 +83,8 @@ The ESP32 should be programmed before connecting power to the lighting circuit.
 
 ## 6. Test the Assembly
 
+![circuit](images/final_assembly.jpg)
+
 Before applying power, verify the wiring, polarity, insulation, and absence of short circuits.
 
 1. Power the ESP32 through USB.
